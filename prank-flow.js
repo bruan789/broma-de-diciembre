@@ -1,6 +1,7 @@
 (() => {
   const storageKey = 'aguilar_arbol_regalos_v1';
   const startingGiftCount = 20;
+  const unlockAt = Date.parse('2026-12-25T06:00:00.000Z');
   let initialized = false;
   let pendingDialogOpen = false;
 
@@ -105,6 +106,7 @@
     const savedGiftTags = document.getElementById('savedGiftTags');
     const previewBox = document.getElementById('giftPreviewBox');
     const previewLabel = document.getElementById('giftPreviewLabel');
+    let unlockMessage = null;
     const image = document.getElementById('prankImage');
     const fallback = document.getElementById('prankFallback');
     const accessCodeButton = document.getElementById('accessCodePrank');
@@ -170,6 +172,23 @@
       );
     }
 
+    function updateCountdown() {
+      if (!unlockMessage || !unlockMessage.isConnected) {
+        unlockMessage = [...document.querySelectorAll('.tree__cartela span')]
+          .find(element => element.textContent.trim().startsWith('Se abren en')) || null;
+      }
+      if (!unlockMessage) return;
+
+      const remaining = unlockAt - Date.now();
+      if (remaining <= 0) {
+        unlockMessage.textContent = 'Ya puedes abrirlos.';
+        return;
+      }
+
+      const days = Math.ceil(remaining / 86_400_000);
+      unlockMessage.textContent = `Se abren en ${days} ${days === 1 ? 'día' : 'días'}, el 25 de diciembre.`;
+    }
+
     function updatePreview() {
       const shape = document.getElementById('giftShape').value;
       const material = document.getElementById('giftMaterial').value;
@@ -226,8 +245,10 @@
       if (submitting) return;
 
       const name = nameInput.value.trim();
-      if (!name || !messageInput.value.trim()) {
-        errorMessage.textContent = 'Escribe tu nombre y un regalito.';
+      const giftIsComplete = ['giftShape', 'giftMaterial', 'giftColor', 'giftRibbon']
+        .every(id => document.getElementById(id).value);
+      if (!name || !messageInput.value.trim() || !giftIsComplete) {
+        errorMessage.textContent = 'Completa el diseño y escribe tu nombre y regalito.';
         return;
       }
 
@@ -236,11 +257,7 @@
       submitButton.textContent = 'Colocando regalo...';
       window.setTimeout(() => showPrank(name), 650);
     });
-    accessCodeButton.addEventListener('click', () => {
-      accessCodeButton.disabled = true;
-      accessCodeButton.textContent = 'Verificando código...';
-      window.setTimeout(() => showPrank(''), 650);
-    });
+    accessCodeButton.addEventListener('click', () => form.requestSubmit());
     image.addEventListener('error', () => {
       image.hidden = true;
       fallback.hidden = false;
@@ -249,6 +266,9 @@
     names = loadNames();
     errorMessage.textContent = storageError;
     updateTreeCount();
+    updateCountdown();
+    window.setInterval(updateCountdown, 60_000);
+    document.addEventListener('visibilitychange', updateCountdown);
     updatePreview();
     renderNames();
     if (image.complete && image.naturalWidth === 0) {

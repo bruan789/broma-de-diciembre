@@ -338,8 +338,4 @@
   #treeAnimationCanvas {
     top: 18vh;
   }
-
-  .tree__panel {
-    transform: translateY(-150px);
-  }
 }
