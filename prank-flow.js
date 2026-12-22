@@ -104,9 +104,12 @@
 
       const count = startingGiftCount + names.length;
       treeCount.textContent = String(count);
-      let label = treeCount.nextSibling;
-      while (label && label.nodeType !== Node.TEXT_NODE) label = label.nextSibling;
-      if (label) label.textContent = count === 1 ? ' regalo bajo el árbol' : ' regalos bajo el árbol';
+      const countContainer = treeCount.parentElement;
+      if (!countContainer) return;
+      countContainer.replaceChildren(
+        treeCount,
+        document.createTextNode(count === 1 ? ' regalo bajo el árbol' : ' regalos bajo el árbol')
+      );
     }
 
     function showPrank(name) {
