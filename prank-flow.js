@@ -115,6 +115,7 @@
       rosado: ['#d99ba0', 'Rosa'], cian: ['#56aeba', 'Cian'], lavanda: ['#b2a1d0', 'Lavanda'],
       rojo: ['#bf3931', 'Rojo'], terracota: ['#bd684f', 'Terracota'],
       esmeralda: ['#328068', 'Esmeralda'], celeste: ['#8bbdd1', 'Celeste'],
+      laton: ['#c39539', 'Latón'], plata: ['#aeb4b8', 'Plata'],
     };
     const shapes = { cubo: 'Caja', alta: 'Caja alta', plana: 'Caja plana', sombrerera: 'Sombrerera' };
     const materials = {
