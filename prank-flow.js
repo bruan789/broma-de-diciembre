@@ -1,6 +1,6 @@
 (() => {
   const storageKey = 'aguilar_arbol_regalos_v1';
-  const startingGiftCount = 15;
+  const startingGiftCount = 20;
   let initialized = false;
 
   function installPrankUi() {
@@ -59,7 +59,7 @@
       const treeCount = document.querySelector('.tree__count .num');
       if (!treeCount) return;
 
-      const count = startingGiftCount + names.length;
+      const count = startingGiftCount;
       treeCount.textContent = String(count);
       const countContainer = treeCount.parentElement;
       if (!countContainer) return;
