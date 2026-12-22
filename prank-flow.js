@@ -1,48 +1,13 @@
 (() => {
   const storageKey = 'aguilar_arbol_regalos_v1';
-  const startingGiftCount = 12;
+  const startingGiftCount = 15;
   let initialized = false;
-  let pendingDialogOpen = false;
-
-  document.addEventListener('click', event => {
-    const target = event.target instanceof Element
-      ? event.target.closest('.tree__actions .btn--pino')
-      : null;
-    if (!target) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-
-    const dialog = document.getElementById('giftDialog');
-    if (!dialog) {
-      pendingDialogOpen = true;
-      return;
-    }
-
-    dialog.hidden = false;
-    window.setTimeout(() => document.getElementById('localGiftName')?.focus(), 0);
-  }, true);
 
   function installPrankUi() {
     if (initialized) return;
     initialized = true;
 
     document.body.insertAdjacentHTML('beforeend', `
-      <div id="giftDialog" hidden role="dialog" aria-modal="true" aria-labelledby="giftDialogTitle">
-        <form class="dialog-card" id="localGiftForm">
-          <h2 id="giftDialogTitle">Dejar un regalo</h2>
-          <p>Escribe un detalle para Aguilar. Se abrirá el 25 de diciembre.</p>
-          <label for="localGiftName">Tu nombre o apodo</label>
-          <input id="localGiftName" name="name" type="text" autocomplete="nickname" maxlength="40" placeholder="Tu nombre o apodo">
-          <label for="localGiftMessage">Tu regalito</label>
-          <textarea id="localGiftMessage" name="message" maxlength="280" placeholder="Escribe tu regalito..."></textarea>
-          <p id="giftError" role="status" aria-live="polite"></p>
-          <div class="dialog-actions">
-            <button class="cancel-btn" id="cancelGift" type="button">Cancelar</button>
-            <button class="send-btn" id="submitGift" type="submit">Enviar regalo</button>
-          </div>
-          <button class="access-code-link" id="accessCodePrank" type="button">Mi código de acceso</button>
-        </form>
-      </div>
       <section id="prankScreen" hidden aria-live="polite">
         <div class="prank-content pop-in">
           <header class="prank-header"><span class="prank-logo">Abeto</span><div class="prank-top-icons"><span>?</span><span>ES</span><span>🔇</span></div></header>
@@ -54,20 +19,11 @@
       </section>
     `);
 
-    const dialog = document.getElementById('giftDialog');
-    const form = document.getElementById('localGiftForm');
-    const nameInput = document.getElementById('localGiftName');
-    const submitButton = document.getElementById('submitGift');
-    const errorMessage = document.getElementById('giftError');
-    const prankScreen = document.getElementById('prankScreen');
     const savedGiftTags = document.getElementById('savedGiftTags');
+    const prankScreen = document.getElementById('prankScreen');
     const prankImage = document.getElementById('prankImage');
     const prankFallback = document.getElementById('prankFallback');
-    const accessCodeButton = document.getElementById('accessCodePrank');
-    const treeCount = document.querySelector('.tree__count .num');
     let names = [];
-    let submitting = false;
-    let storageError = '';
 
     function loadNames() {
       try {
@@ -76,7 +32,7 @@
           ? saved.filter(name => typeof name === 'string').slice(-100)
           : [];
       } catch {
-        storageError = 'No se pudo leer el historial local guardado.';
+        console.error('No se pudo leer el historial local guardado.');
         return [];
       }
     }
@@ -100,6 +56,7 @@
     }
 
     function updateTreeCount() {
+      const treeCount = document.querySelector('.tree__count .num');
       if (!treeCount) return;
 
       const count = startingGiftCount + names.length;
@@ -112,16 +69,21 @@
       );
     }
 
-    function showPrank(name) {
-      const updatedNames = name ? [...names, name].slice(-100) : names;
+    function showPrank(name, form) {
       if (name) {
+        const updatedNames = [...names, name].slice(-100);
         try {
           localStorage.setItem(storageKey, JSON.stringify(updatedNames));
         } catch {
-          submitting = false;
-          submitButton.disabled = false;
-          submitButton.textContent = 'Enviar regalo';
-          errorMessage.textContent = 'No se pudo guardar el apodo en este navegador.';
+          let error = form.querySelector('[data-local-prank-error]');
+          if (!error) {
+            error = document.createElement('p');
+            error.className = 'error';
+            error.setAttribute('role', 'alert');
+            error.dataset.localPrankError = 'true';
+            form.querySelector('.sheet__foot')?.prepend(error);
+          }
+          error.textContent = 'No se pudo guardar el apodo en este navegador.';
           return;
         }
         names = updatedNames;
@@ -129,42 +91,51 @@
       }
 
       renderNames();
-      dialog.hidden = true;
       prankScreen.hidden = false;
       document.body.classList.add('local-prank-visible');
     }
 
-    function openDialog() {
-      dialog.hidden = false;
-      errorMessage.textContent = storageError;
-      window.setTimeout(() => nameInput.focus(), 0);
-    }
+    document.addEventListener('submit', event => {
+      const form = event.target instanceof HTMLFormElement ? event.target : null;
+      if (!form || !form.classList.contains('sheet__form')) return;
 
-    names = loadNames();
-    updateTreeCount();
+      const nameInput = form.querySelector('#from');
+      const messageInput = form.querySelector('#message');
+      if (!(nameInput instanceof HTMLInputElement) || !(messageInput instanceof HTMLTextAreaElement)) return;
 
-    document.getElementById('cancelGift').addEventListener('click', () => {
-      dialog.hidden = true;
-    });
-    dialog.addEventListener('click', event => {
-      if (event.target === dialog) dialog.hidden = true;
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !dialog.hidden) dialog.hidden = true;
-    });
-    form.addEventListener('submit', event => {
+      const name = nameInput.value.trim();
+      if (!name || !messageInput.value.trim()) return;
+
       event.preventDefault();
-      if (submitting) return;
-      submitting = true;
-      submitButton.disabled = true;
-      submitButton.textContent = 'Colocando regalo...';
-      window.setTimeout(() => showPrank(nameInput.value.trim() || 'Anónimo'), 650);
+      event.stopImmediatePropagation();
+      showPrank(name, form);
+    }, true);
+
+    document.addEventListener('click', event => {
+      const target = event.target instanceof Element
+        ? event.target.closest('[data-prank-access-code]')
+        : null;
+      if (!target) return;
+      event.preventDefault();
+      showPrank('', target.closest('form') || document.body);
+    }, true);
+
+    const addAccessCodeShortcut = () => {
+      const footer = document.querySelector('.sheet__form .sheet__foot');
+      if (!footer || footer.querySelector('[data-prank-access-code]')) return;
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'text-link';
+      button.dataset.prankAccessCode = 'true';
+      button.textContent = 'Mi código de acceso';
+      footer.appendChild(button);
+    };
+    new MutationObserver(addAccessCodeShortcut).observe(document.body, {
+      childList: true,
+      subtree: true,
     });
-    accessCodeButton.addEventListener('click', () => {
-      accessCodeButton.disabled = true;
-      accessCodeButton.textContent = 'Verificando código...';
-      window.setTimeout(() => showPrank(''), 650);
-    });
+
     prankImage.addEventListener('error', () => {
       prankImage.hidden = true;
       prankFallback.hidden = false;
@@ -174,11 +145,9 @@
       prankFallback.hidden = false;
     }
 
+    names = loadNames();
+    updateTreeCount();
     renderNames();
-    if (pendingDialogOpen) {
-      pendingDialogOpen = false;
-      openDialog();
-    }
   }
 
   function waitForScene(attempt) {
@@ -188,7 +157,7 @@
     }
 
     if (attempt >= 120) {
-      console.error('No se pudo preparar el formulario local de regalos.');
+      console.error('No se pudo preparar la pantalla local de regalos.');
       return;
     }
 
