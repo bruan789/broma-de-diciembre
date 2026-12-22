@@ -1,5 +1,6 @@
 (() => {
   const storageKey = 'aguilar_arbol_regalos_v1';
+  const startingGiftCount = 12;
   let initialized = false;
   let pendingDialogOpen = false;
 
@@ -98,6 +99,16 @@
       });
     }
 
+    function updateTreeCount() {
+      if (!treeCount) return;
+
+      const count = startingGiftCount + names.length;
+      treeCount.textContent = String(count);
+      let label = treeCount.nextSibling;
+      while (label && label.nodeType !== Node.TEXT_NODE) label = label.nextSibling;
+      if (label) label.textContent = count === 1 ? ' regalo bajo el árbol' : ' regalos bajo el árbol';
+    }
+
     function showPrank(name) {
       const updatedNames = name ? [...names, name].slice(-100) : names;
       if (name) {
@@ -111,6 +122,7 @@
           return;
         }
         names = updatedNames;
+        updateTreeCount();
       }
 
       renderNames();
@@ -126,7 +138,7 @@
     }
 
     names = loadNames();
-    if (treeCount) treeCount.textContent = String(names.length + 1);
+    updateTreeCount();
 
     document.getElementById('cancelGift').addEventListener('click', () => {
       dialog.hidden = true;
