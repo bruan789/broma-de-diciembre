@@ -2,12 +2,88 @@
   const storageKey = 'aguilar_arbol_regalos_v1';
   const startingGiftCount = 20;
   let initialized = false;
+  let pendingDialogOpen = false;
+
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element
+      ? event.target.closest('.tree__actions .btn--pino')
+      : null;
+    if (!target) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const dialog = document.getElementById('giftDialog');
+    if (!dialog) {
+      pendingDialogOpen = true;
+      return;
+    }
+
+    dialog.hidden = false;
+    window.setTimeout(() => document.getElementById('localGiftName')?.focus(), 0);
+  }, true);
 
   function installPrankUi() {
     if (initialized) return;
     initialized = true;
 
     document.body.insertAdjacentHTML('beforeend', `
+      <div id="giftDialog" hidden role="dialog" aria-modal="true" aria-labelledby="giftDialogTitle">
+        <form class="dialog-card" id="localGiftForm">
+          <h2 id="giftDialogTitle">Dejar un regalo</h2>
+          <p>Personaliza tu caja y escribe un mensaje para Aguilar.</p>
+          <div class="gift-preview" aria-live="polite">
+            <div class="gift-preview-box" id="giftPreviewBox" data-shape="cubo"></div>
+            <span id="giftPreviewLabel">Caja brillante color lacre, lazo latón</span>
+          </div>
+          <div class="gift-options">
+            <label for="giftShape">Forma
+              <select id="giftShape" name="shape">
+                <option value="cubo">Cubo</option><option value="alta">Alta</option>
+                <option value="plana">Plana</option><option value="sombrerera">Sombrerera</option>
+              </select>
+            </label>
+            <label for="giftMaterial">Material
+              <select id="giftMaterial" name="material">
+                <option value="terciopelo">Mate aterciopelado</option><option value="ceramica" selected>Brillante couché</option>
+                <option value="laton">Metalizado espejo</option><option value="holografico">Holográfico tornasol</option>
+                <option value="estampado">Lunares clásico</option><option value="rayas">Rayas caramelo</option>
+                <option value="escoces">Escocés tartán</option><option value="copos">Copos de nieve</option>
+                <option value="vidrio">Vidrio</option>
+              </select>
+            </label>
+            <label for="giftColor">Color
+              <select id="giftColor" name="color">
+                <option value="pino">Pino</option><option value="lacre" selected>Lacre</option>
+                <option value="marfil">Marfil</option><option value="tinta">Azul tinta</option>
+                <option value="ciruela">Ciruela</option><option value="mostaza">Mostaza</option>
+                <option value="salvia">Salvia</option><option value="carbon">Carbón</option>
+                <option value="morado">Morado</option><option value="rosado">Rosa</option>
+                <option value="cian">Cian</option><option value="lavanda">Lavanda</option>
+                <option value="rojo">Rojo</option><option value="terracota">Terracota</option>
+                <option value="esmeralda">Esmeralda</option><option value="celeste">Celeste</option>
+              </select>
+            </label>
+            <label for="giftRibbon">Listón
+              <select id="giftRibbon" name="ribbon">
+                <option value="laton" selected>Latón</option><option value="plata">Plata</option>
+                <option value="marfil">Marfil</option><option value="rosado">Rosa</option>
+                <option value="lacre">Lacre</option><option value="pino">Pino</option>
+                <option value="carbon">Carbón</option>
+              </select>
+            </label>
+          </div>
+          <label for="localGiftName">Tu nombre o apodo</label>
+          <input id="localGiftName" name="name" type="text" autocomplete="nickname" maxlength="40" placeholder="Tu nombre o apodo">
+          <label for="localGiftMessage">Tu regalito</label>
+          <textarea id="localGiftMessage" name="message" maxlength="280" placeholder="Escribe tu regalito..."></textarea>
+          <p id="giftError" role="status" aria-live="polite"></p>
+          <div class="dialog-actions">
+            <button class="cancel-btn" id="cancelGift" type="button">Cancelar</button>
+            <button class="send-btn" id="submitGift" type="submit">Enviar regalo</button>
+          </div>
+          <button class="access-code-link" id="accessCodePrank" type="button">Mi código de acceso</button>
+        </form>
+      </div>
       <section id="prankScreen" hidden aria-live="polite">
         <div class="prank-content pop-in">
           <header class="prank-header"><span class="prank-logo">Abeto</span><div class="prank-top-icons"><span>?</span><span>ES</span><span>🔇</span></div></header>
@@ -19,11 +95,35 @@
       </section>
     `);
 
-    const savedGiftTags = document.getElementById('savedGiftTags');
+    const dialog = document.getElementById('giftDialog');
+    const form = document.getElementById('localGiftForm');
+    const nameInput = document.getElementById('localGiftName');
+    const messageInput = document.getElementById('localGiftMessage');
+    const submitButton = document.getElementById('submitGift');
+    const errorMessage = document.getElementById('giftError');
     const prankScreen = document.getElementById('prankScreen');
-    const prankImage = document.getElementById('prankImage');
-    const prankFallback = document.getElementById('prankFallback');
+    const savedGiftTags = document.getElementById('savedGiftTags');
+    const previewBox = document.getElementById('giftPreviewBox');
+    const previewLabel = document.getElementById('giftPreviewLabel');
+    const image = document.getElementById('prankImage');
+    const fallback = document.getElementById('prankFallback');
+    const accessCodeButton = document.getElementById('accessCodePrank');
+    const colors = {
+      pino: ['#244b37', 'Pino'], lacre: ['#a8332c', 'Lacre'], marfil: ['#ece8d8', 'Marfil'],
+      tinta: ['#263d63', 'Azul tinta'], ciruela: ['#61304f', 'Ciruela'], mostaza: ['#c39539', 'Mostaza'],
+      salvia: ['#879b81', 'Salvia'], carbon: ['#414544', 'Carbón'], morado: ['#795a94', 'Morado'],
+      rosado: ['#d99ba0', 'Rosa'], cian: ['#56aeba', 'Cian'], lavanda: ['#b2a1d0', 'Lavanda'],
+      rojo: ['#bf3931', 'Rojo'], terracota: ['#bd684f', 'Terracota'],
+      esmeralda: ['#328068', 'Esmeralda'], celeste: ['#8bbdd1', 'Celeste'],
+    };
+    const shapes = { cubo: 'Caja', alta: 'Caja alta', plana: 'Caja plana', sombrerera: 'Sombrerera' };
+    const materials = {
+      terciopelo: 'mate', ceramica: 'brillante', laton: 'metalizada', holografico: 'holográfica',
+      estampado: 'de lunares', rayas: 'a rayas', escoces: 'escocesa', copos: 'con copos', vidrio: 'de vidrio',
+    };
     let names = [];
+    let storageError = '';
+    let submitting = false;
 
     function loadNames() {
       try {
@@ -32,7 +132,8 @@
           ? saved.filter(name => typeof name === 'string').slice(-100)
           : [];
       } catch {
-        console.error('No se pudo leer el historial local guardado.');
+        storageError = 'No se pudo leer el historial local guardado.';
+        console.error(storageError);
         return [];
       }
     }
@@ -59,98 +160,104 @@
       const treeCount = document.querySelector('.tree__count .num');
       if (!treeCount) return;
 
-      const count = startingGiftCount;
-      treeCount.textContent = String(count);
+      treeCount.textContent = String(startingGiftCount);
       const countContainer = treeCount.parentElement;
       if (!countContainer) return;
       countContainer.replaceChildren(
         treeCount,
-        document.createTextNode(count === 1 ? ' regalo bajo el árbol' : ' regalos bajo el árbol')
+        document.createTextNode(' regalos bajo el árbol')
       );
     }
 
-    function showPrank(name, form) {
+    function updatePreview() {
+      const shape = document.getElementById('giftShape').value;
+      const material = document.getElementById('giftMaterial').value;
+      const color = colors[document.getElementById('giftColor').value];
+      const ribbon = colors[document.getElementById('giftRibbon').value];
+      previewBox.dataset.shape = shape;
+      previewBox.style.setProperty('--gift-color', color[0]);
+      previewBox.style.setProperty('--ribbon-color', ribbon[0]);
+      previewLabel.textContent = `${shapes[shape]} ${materials[material]} color ${color[1]}, listón ${ribbon[1].toLowerCase()}`;
+    }
+
+    function openDialog() {
+      dialog.hidden = false;
+      errorMessage.textContent = storageError;
+      window.setTimeout(() => nameInput.focus(), 0);
+    }
+
+    function showPrank(name) {
       if (name) {
         const updatedNames = [...names, name].slice(-100);
         try {
           localStorage.setItem(storageKey, JSON.stringify(updatedNames));
         } catch {
-          let error = form.querySelector('[data-local-prank-error]');
-          if (!error) {
-            error = document.createElement('p');
-            error.className = 'error';
-            error.setAttribute('role', 'alert');
-            error.dataset.localPrankError = 'true';
-            form.querySelector('.sheet__foot')?.prepend(error);
-          }
-          error.textContent = 'No se pudo guardar el apodo en este navegador.';
+          submitting = false;
+          submitButton.disabled = false;
+          submitButton.textContent = 'Enviar regalo';
+          errorMessage.textContent = 'No se pudo guardar el apodo en este navegador.';
           return;
         }
         names = updatedNames;
-        updateTreeCount();
       }
 
+      updateTreeCount();
       renderNames();
-      const dialog = form.closest('[role="dialog"]');
-      if (dialog) dialog.hidden = true;
+      dialog.hidden = true;
       prankScreen.hidden = false;
       document.body.classList.add('local-prank-visible');
     }
 
-    document.addEventListener('submit', event => {
-      const form = event.target instanceof HTMLFormElement ? event.target : null;
-      if (!form || !form.classList.contains('sheet__form')) return;
-
-      const nameInput = form.querySelector('#from');
-      const messageInput = form.querySelector('#message');
-      if (!(nameInput instanceof HTMLInputElement) || !(messageInput instanceof HTMLTextAreaElement)) return;
+    ['giftShape', 'giftMaterial', 'giftColor', 'giftRibbon'].forEach(id => {
+      document.getElementById(id).addEventListener('change', updatePreview);
+    });
+    document.getElementById('cancelGift').addEventListener('click', () => {
+      dialog.hidden = true;
+    });
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) dialog.hidden = true;
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !dialog.hidden) dialog.hidden = true;
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (submitting) return;
 
       const name = nameInput.value.trim();
-      if (!name || !messageInput.value.trim()) return;
+      if (!name || !messageInput.value.trim()) {
+        errorMessage.textContent = 'Escribe tu nombre y un regalito.';
+        return;
+      }
 
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      showPrank(name, form);
-    }, true);
-
-    document.addEventListener('click', event => {
-      const target = event.target instanceof Element
-        ? event.target.closest('[data-prank-access-code]')
-        : null;
-      if (!target) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      showPrank('', target.closest('form') || document.body);
-    }, true);
-
-    const addAccessCodeShortcut = () => {
-      const footer = document.querySelector('.sheet__form .sheet__foot');
-      if (!footer || footer.querySelector('[data-prank-access-code]')) return;
-
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'text-link';
-      button.dataset.prankAccessCode = 'true';
-      button.textContent = 'Mi código de acceso';
-      footer.appendChild(button);
-    };
-    new MutationObserver(addAccessCodeShortcut).observe(document.body, {
-      childList: true,
-      subtree: true,
+      submitting = true;
+      submitButton.disabled = true;
+      submitButton.textContent = 'Colocando regalo...';
+      window.setTimeout(() => showPrank(name), 650);
     });
-
-    prankImage.addEventListener('error', () => {
-      prankImage.hidden = true;
-      prankFallback.hidden = false;
+    accessCodeButton.addEventListener('click', () => {
+      accessCodeButton.disabled = true;
+      accessCodeButton.textContent = 'Verificando código...';
+      window.setTimeout(() => showPrank(''), 650);
+    });
+    image.addEventListener('error', () => {
+      image.hidden = true;
+      fallback.hidden = false;
     }, { once: true });
-    if (prankImage.complete && prankImage.naturalWidth === 0) {
-      prankImage.hidden = true;
-      prankFallback.hidden = false;
-    }
 
     names = loadNames();
+    errorMessage.textContent = storageError;
     updateTreeCount();
+    updatePreview();
     renderNames();
+    if (image.complete && image.naturalWidth === 0) {
+      image.hidden = true;
+      fallback.hidden = false;
+    }
+    if (pendingDialogOpen) {
+      pendingDialogOpen = false;
+      openDialog();
+    }
   }
 
   function waitForScene(attempt) {
