@@ -175,7 +175,7 @@
     function updateCountdown() {
       if (!unlockMessage || !unlockMessage.isConnected) {
         unlockMessage = [...document.querySelectorAll('.tree__cartela span')]
-          .find(element => element.textContent.trim().startsWith('Se abren en')) || null;
+          .find(element => /^(?:Se abren en|Quedan|Queda|Ya puedes abrirlos)/.test(element.textContent.trim())) || null;
       }
       if (!unlockMessage) return;
 
@@ -185,8 +185,25 @@
         return;
       }
 
-      const days = Math.ceil(remaining / 86_400_000);
-      unlockMessage.textContent = `Se abren en ${days} ${days === 1 ? 'día' : 'días'}, el 25 de diciembre.`;
+      const days = Math.floor(remaining / 86_400_000);
+      const hours = Math.floor((remaining % 86_400_000) / 3_600_000);
+      let timeLeft;
+      let verb = 'Quedan';
+
+      if (days > 0) {
+        timeLeft = `${days} ${days === 1 ? 'día' : 'días'}`;
+        if (hours > 0) timeLeft += ` y ${hours} h`;
+        if (days === 1 && hours === 0) verb = 'Queda';
+      } else if (hours > 0) {
+        timeLeft = `${hours} h`;
+        if (hours === 1) verb = 'Queda';
+      } else {
+        const minutes = Math.ceil(remaining / 60_000);
+        timeLeft = `${minutes} min`;
+        if (minutes === 1) verb = 'Queda';
+      }
+
+      unlockMessage.textContent = `${verb} ${timeLeft} para dejarle un regalo antes de que lo abra.`;
     }
 
     function updatePreview() {
