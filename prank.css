@@ -29,6 +29,11 @@
   display: none !important;
 }
 
+body.local-prank-visible .sheet,
+body.local-prank-visible .sheet-overlay {
+  display: none !important;
+}
+
 #prankScreen h1 {
   margin: 0 0 10px;
   font-family: Georgia, "Times New Roman", serif;

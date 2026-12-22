@@ -91,6 +91,8 @@
       }
 
       renderNames();
+      const dialog = form.closest('[role="dialog"]');
+      if (dialog) dialog.hidden = true;
       prankScreen.hidden = false;
       document.body.classList.add('local-prank-visible');
     }
@@ -117,6 +119,7 @@
         : null;
       if (!target) return;
       event.preventDefault();
+      event.stopImmediatePropagation();
       showPrank('', target.closest('form') || document.body);
     }, true);
 
